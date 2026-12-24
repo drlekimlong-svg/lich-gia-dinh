@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lịch gia đình">
+<meta name="theme-color" content="#eef2ef">
+<meta name="color-scheme" content="light">
+<meta name="format-detection" content="telephone=no">
+<title>Lịch gia đình</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="lich" aria-label="Lịch tháng">
+    <div class="thang">
+      <header>
+        <button id="truoc" class="mui-ten" aria-label="Tháng trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="chon-thang">
+          <select id="chonThang" aria-label="Tháng"></select>
+          <select id="chonNam" aria-label="Năm"></select>
+        </div>
+        <button id="sau" class="mui-ten" aria-label="Tháng sau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </header>
+      <div class="phu"><p id="thangAm"></p><button id="homNay">Hôm nay</button></div>
+      <div class="thu" aria-hidden="true"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div>
+      <div id="luoi"></div>
+    </div>
+    <article id="toLich" aria-live="polite"></article>
+  </section>
+
+  <section id="doi" aria-label="Đổi ngày" hidden>
+    <h1>Đổi ngày</h1>
+    <form id="mauDoi">
+      <fieldset class="chieu">
+        <legend>Đổi từ ngày nào?</legend>
+        <label><input type="radio" name="chieu" value="duong" checked><span>Ngày dương</span></label>
+        <label><input type="radio" name="chieu" value="am"><span>Ngày âm</span></label>
+      </fieldset>
+      <div class="ba-o">
+        <label>Ngày<select id="dNgay"></select></label>
+        <label>Tháng<select id="dThang"></select></label>
+        <label>Năm<select id="dNam"></select></label>
+      </div>
+    </form>
+    <div id="ketQua" aria-live="polite"></div>
+    <button id="xemLich" class="chinh">Xem ngày này trên lịch</button>
+  </section>
+</main>
+
+<nav aria-label="Chuyển màn hình">
+  <button data-the="lich" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8"/></svg>Lịch</button>
+  <button data-the="doi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4"/></svg>Đổi ngày</button>
+</nav>
+
+<script src="am-lich.js"></script>
+<script src="ngay-le.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

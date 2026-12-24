@@ -1,0 +1,35 @@
+// Thêm, sửa ngày lễ ở đây: 'ngày/tháng': [tên, có từ năm, nghỉ lễ từ năm (bỏ trống nếu không nghỉ)]
+const LE_DUONG = {
+  '1/1': ['Tết Dương lịch', 1900, 1900],
+  '3/2': ['Ngày thành lập Đảng', 1931],
+  '27/2': ['Ngày Thầy thuốc Việt Nam', 1955],
+  '8/3': ['Quốc tế Phụ nữ', 1911],
+  '26/3': ['Ngày thành lập Đoàn', 1931],
+  '30/4': ['Ngày Giải phóng miền Nam', 1975, 1976],
+  '1/5': ['Quốc tế Lao động', 1900, 1946],
+  '19/5': ['Ngày sinh Chủ tịch Hồ Chí Minh', 1946],
+  '1/6': ['Quốc tế Thiếu nhi', 1950],
+  '28/6': ['Ngày Gia đình Việt Nam', 2001],
+  '27/7': ['Ngày Thương binh Liệt sĩ', 1947, 2027],
+  '19/8': ['Cách mạng Tháng Tám', 1945],
+  '2/9': ['Quốc khánh', 1945, 1946],
+  '20/10': ['Ngày Phụ nữ Việt Nam', 1930],
+  '20/11': ['Ngày Nhà giáo Việt Nam', 1982],
+  '24/11': ['Ngày Văn hóa Việt Nam', 2026, 2027],
+  '22/12': ['Ngày thành lập Quân đội', 1944],
+  '25/12': ['Giáng sinh', 1900],
+};
+
+const LE_AM = {
+  '1/1': ['Mùng 1 Tết', 1900, 1900],
+  '2/1': ['Mùng 2 Tết', 1900, 1900],
+  '3/1': ['Mùng 3 Tết', 1900, 1900],
+  '15/1': ['Rằm tháng Giêng', 1900],
+  '3/3': ['Tết Hàn thực', 1900],
+  '10/3': ['Giỗ Tổ Hùng Vương', 1900, 2007],
+  '15/4': ['Lễ Phật đản', 1900],
+  '5/5': ['Tết Đoan ngọ', 1900],
+  '15/7': ['Lễ Vu lan', 1900],
+  '15/8': ['Tết Trung thu', 1900],
+  '23/12': ['Cúng ông Công, ông Táo', 1900],
+};
