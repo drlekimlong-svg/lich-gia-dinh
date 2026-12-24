@@ -9,6 +9,10 @@ const jdHomNay = () => {
 };
 const tenThangAm = (a) => `tháng ${a.thang}${a.nhuan ? ' nhuận' : ''}`;
 
+// Tên người do gia đình tự gõ, phải thoát ký tự trước khi đưa vào trang.
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt()};`);
+
+let dsGio = []; // gio.js điền vào
 let homNay = jdHomNay();
 let chon = homNay;
 
@@ -18,6 +22,7 @@ function ngayLe(jd, d, a) {
   them(LE_DUONG[`${d.ngay}/${d.thang}`], d.nam);
   if (!a.nhuan) them(LE_AM[`${a.ngay}/${a.thang}`], a.nam);
   if (a.thang === 12 && a.ngay >= 29 && sangAm(jd + 1).thang === 1) ds.push({ ten: 'Giao thừa', nghi: true });
+  for (const g of dsGio) if (!g.an && NgayGio.laNgayGio(g, jd, a)) ds.push({ ten: `Giỗ ${g.ten}`, gio: true, phu: g.noi });
   return ds;
 }
 
@@ -41,10 +46,10 @@ function veThang() {
     const d = ngayTuJd(jd), a = sangAm(jd), le = ngayLe(jd, d, a);
     const lop = [
       d.thang !== thang && 'ngoai', jd === homNay && 'nay', jd % 7 === 6 && 'cn',
-      le.some((l) => l.nghi) && 'nghi', le.length && 'le', (a.ngay === 1 || a.ngay === 15) && 'ram',
+      le.some((l) => l.nghi) && 'nghi', le.some((l) => !l.gio) && 'le', le.some((l) => l.gio) && 'gio', (a.ngay === 1 || a.ngay === 15) && 'ram',
     ].filter(Boolean).join(' ');
     const doc = [`${THU[jd % 7]} ${d.ngay} tháng ${d.thang}`, `âm lịch ngày ${a.ngay} ${tenThangAm(a)}`, ...le.map((l) => l.ten)].join(', ');
-    html += `<button data-jd="${jd}" class="${lop}" aria-label="${doc}" aria-pressed="${jd === chon}"${d.nam < NAM_DAU || d.nam > NAM_CUOI ? ' disabled' : ''}>`
+    html += `<button data-jd="${jd}" class="${lop}" aria-label="${esc(doc)}" aria-pressed="${jd === chon}"${d.nam < NAM_DAU || d.nam > NAM_CUOI ? ' disabled' : ''}>`
       + `<b>${d.ngay}</b><i>${a.ngay === 1 ? `1/${a.thang}${a.nhuan ? 'n' : ''}` : a.ngay}</i></button>`;
   }
   $('luoi').innerHTML = html;
@@ -61,14 +66,14 @@ function veToLich() {
       <div class="duong"><small>Dương lịch</small><strong>${d.ngay}</strong><span>Tháng ${d.thang}<br>năm ${d.nam}</span></div>
       <div class="am"><small>Âm lịch</small><strong>${a.ngay}</strong><span>${tenThangAm(a).replace('t', 'T')}<br>năm ${AmLich.canChiNam(a.nam)}</span></div>
     </div>
-    ${le.length ? `<ul class="su-kien">${le.map((l) => `<li>${l.ten}${l.nghi ? ' <em>nghỉ lễ</em>' : ''}</li>`).join('')}</ul>` : ''}
+    ${le.length ? `<ul class="su-kien">${le.map((l) => `<li${l.gio ? ' class="gio"' : ''}>${esc(l.ten)}${l.nghi ? ' <em>nghỉ lễ</em>' : ''}${l.phu ? ` <em>${esc(l.phu)}</em>` : ''}</li>`).join('')}</ul>` : ''}
     <dl>
       <div><dt>Ngày</dt><dd>${AmLich.canChiNgay(chon)}</dd></div>
       <div><dt>Tháng</dt><dd>${AmLich.canChiThang(a.thang, a.nam)}${a.nhuan ? ' (nhuận)' : ''}</dd></div>
       <div><dt>Tiết khí</dt><dd>${tiet.ten}${tiet.batDau ? ' (bắt đầu hôm nay)' : ''}</dd></div>
     </dl>
     <h2>Giờ hoàng đạo</h2>
-    <ul class="gio">${AmLich.gioHoangDao(chon).map((g) => `<li><b>${g.ten}</b> ${g.tu}–${g.den} giờ</li>`).join('')}</ul>`;
+    <ul class="hoang-dao">${AmLich.gioHoangDao(chon).map((g) => `<li><b>${g.ten}</b> ${g.tu}–${g.den} giờ</li>`).join('')}</ul>`;
 }
 
 function xemNgay(jd) {
@@ -91,7 +96,7 @@ function doiThang(buoc) {
 }
 
 function moThe(the) {
-  for (const id of ['lich', 'doi']) $(id).hidden = id !== the;
+  for (const id of ['lich', 'gio', 'doi']) $(id).hidden = id !== the;
   for (const nut of document.querySelectorAll('nav button')) {
     if (nut.dataset.the === the) nut.setAttribute('aria-current', 'page');
     else nut.removeAttribute('aria-current');

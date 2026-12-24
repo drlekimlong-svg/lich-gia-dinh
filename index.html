@@ -34,6 +34,18 @@
     <article id="toLich" aria-live="polite"></article>
   </section>
 
+  <section id="gio" aria-label="Ngày giỗ" hidden>
+    <h1>Ngày giỗ</h1>
+    <button id="vaoGio" class="chinh">Nhập mã gia đình</button>
+    <button id="themGio" class="chinh">Thêm ngày giỗ</button>
+    <p id="chuaNoi" class="nhan">Phần này chưa nối với bảng tính của gia đình.</p>
+    <p id="tinGio" class="nhan" role="status"></p>
+    <p id="trongGio" class="nhan">Chưa có ngày giỗ nào.</p>
+    <ul id="danhSachGio"></ul>
+    <details id="khoAn"><summary>Đã ẩn (<span id="soAn"></span>)</summary><ul id="danhSachAn"></ul></details>
+    <p id="mayNay" class="nhan">Người dùng máy này: <b id="tenMay"></b> <button id="doiMa" class="phu-nut">Đổi tên hoặc mã</button></p>
+  </section>
+
   <section id="doi" aria-label="Đổi ngày" hidden>
     <h1>Đổi ngày</h1>
     <form id="mauDoi">
@@ -53,13 +65,55 @@
   </section>
 </main>
 
+<dialog id="hopGio" aria-labelledby="tieuDeMau">
+  <form id="mauGio">
+    <div class="dau-hop"><h2 id="tieuDeMau"></h2><button type="button" id="dongGio" class="phu-nut">Đóng</button></div>
+    <label class="o">Tên người mất<input name="ten" required maxlength="100" autocomplete="off" placeholder="Ví dụ: Cụ ông Nguyễn Văn A"></label>
+    <fieldset class="chieu">
+      <legend>Ngày mất</legend>
+      <label><input type="radio" name="cachNho" value="am" checked><span>Nhớ ngày âm</span></label>
+      <label><input type="radio" name="cachNho" value="duong"><span>Chỉ nhớ ngày dương</span></label>
+    </fieldset>
+    <div class="ba-o">
+      <label>Ngày<select name="ngay" required></select></label>
+      <label>Tháng<select name="thang" required></select></label>
+      <label id="oNam">Năm<select name="nam"></select></label>
+    </div>
+    <p id="xemTruoc" aria-live="polite"></p>
+    <details id="ghiThem">
+      <summary>Ghi thêm (không bắt buộc)</summary>
+      <label class="o">Vai vế, chi nhánh<input name="vaiVe" maxlength="100" autocomplete="off" placeholder="Ví dụ: Ông nội, chi hai"></label>
+      <label class="o">Năm mất (âm lịch)<input name="namMat" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Năm gồm 4 chữ số, ví dụ 1998" autocomplete="off"></label>
+      <label class="o">Nơi làm giỗ<input name="noi" maxlength="200" autocomplete="off"></label>
+      <label class="o">Ghi chú<textarea name="ghiChu" maxlength="500" rows="3"></textarea></label>
+    </details>
+    <p id="loiLuu" class="bao-loi" role="alert"></p>
+    <button id="nutLuu" class="chinh">Lưu</button>
+    <button type="button" id="nutAn" class="nut-an">Ẩn ngày giỗ này</button>
+  </form>
+</dialog>
+
+<dialog id="hopVao" aria-labelledby="tieuDeVao">
+  <form id="mauVao">
+    <div class="dau-hop"><h2 id="tieuDeVao">Vào sổ ngày giỗ</h2><button type="button" id="dongVao" class="phu-nut">Đóng</button></div>
+    <label class="o">Mã gia đình<input id="oMa" required autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"></label>
+    <label class="o">Tên người dùng máy này<input id="oTen" required maxlength="40" autocomplete="off" placeholder="Ví dụ: Bố"></label>
+    <p id="loiVao" class="bao-loi" role="alert"></p>
+    <button id="nutVao" class="chinh">Vào</button>
+  </form>
+</dialog>
+
 <nav aria-label="Chuyển màn hình">
   <button data-the="lich" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8"/></svg>Lịch</button>
+  <button data-the="gio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14l-1.6 6.5a2 2 0 0 1-2 1.5H8.6a2 2 0 0 1-2-1.5zM12 12V7M8.5 12V9M15.5 12V9M12 4v.01M8.5 6v.01M15.5 6v.01"/></svg>Ngày giỗ</button>
   <button data-the="doi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4"/></svg>Đổi ngày</button>
 </nav>
 
 <script src="am-lich.js"></script>
 <script src="ngay-le.js"></script>
+<script src="cau-hinh.js"></script>
+<script src="ngay-gio.js"></script>
 <script src="app.js"></script>
+<script src="gio.js"></script>
 </body>
 </html>

@@ -22,6 +22,28 @@ assert.deepEqual(A.tietKhi(A.jdTuNgay(22, 12, 2026)), { ten: 'Đông chí', batD
 assert.deepEqual(A.tietKhi(A.jdTuNgay(23, 12, 2026)), { ten: 'Đông chí', batDau: false });
 for (let i = 0; i < 12; i++) assert.equal(A.gioHoangDao(2451545 + i).length, 6);
 
+// Ngày giỗ
+const G = require('./ngay-gio.js');
+const toi = (g, d, m, y) => { const r = G.lanToi(g, A.jdTuNgay(d, m, y)); return `${ngay(r.jd)} (${r.nam})`; };
+assert.equal(toi({ ngay: 12, thang: 3 }, 24, 12, 2026), '18/4/2027 (2027)');
+assert.equal(toi({ ngay: 16, thang: 11 }, 24, 12, 2026), '24/12/2026 (2026)'); // đúng hôm nay
+assert.equal(toi({ ngay: 15, thang: 11 }, 24, 12, 2026), '12/12/2027 (2027)'); // vừa qua hôm trước
+assert.equal(toi({ ngay: 20, thang: 12 }, 10, 1, 2027), '27/1/2027 (2026)'); // sang năm dương, còn năm âm cũ
+// Mỗi năm mỗi ngày giỗ hiện đúng một lần trên lịch, trùng với ngày tính ở danh sách, kể cả năm nhuận và ngày 30.
+const demGio = {};
+for (let jd = A.sangDuong(1, 1, 2020); jd < A.sangDuong(1, 1, 2040); jd++) {
+  const a = A.sangAm(jd);
+  for (const ng of [1, 15, 29, 30]) {
+    const g = { ngay: ng, thang: a.thang };
+    if (!G.laNgayGio(g, jd, a)) continue;
+    assert.equal(G.trongNam(g, a.nam), jd);
+    const khoa = `${ng}/${a.thang}/${a.nam}`;
+    demGio[khoa] = (demGio[khoa] || 0) + 1;
+  }
+}
+assert.equal(Object.keys(demGio).length, 20 * 12 * 4);
+assert.ok(Object.values(demGio).every((n) => n === 1));
+
 // Từng ngày 1900–2100: các ngày âm nối tiếp nhau, đổi xuôi rồi ngược về đúng ngày cũ,
 // và khi tính theo giờ Bắc Kinh thì khớp lịch Trung Quốc có sẵn trong Node. Node cũng tính gần đúng
 // (ví dụ ghi Tết 2027 là 7/2 thay vì 6/2) nên cho phép lệch dưới 1% số ngày.
