@@ -44,6 +44,19 @@ for (let jd = A.sangDuong(1, 1, 2020); jd < A.sangDuong(1, 1, 2040); jd++) {
 assert.equal(Object.keys(demGio).length, 20 * 12 * 4);
 assert.ok(Object.values(demGio).every((n) => n === 1));
 
+// Sinh nhật dương lịch, cũng đúng một lần mỗi năm; sinh 29/2 thì năm thường là 28/2
+const duong = (d, m) => ({ ngay: d, thang: m, lich: 'dương' });
+assert.equal(toi(duong(25, 12), 25, 12, 2026), '25/12/2026 (2026)');
+assert.equal(toi(duong(24, 12), 25, 12, 2026), '24/12/2027 (2027)');
+assert.equal(toi(duong(29, 2), 25, 12, 2026), '28/2/2027 (2027)');
+assert.equal(toi(duong(29, 2), 28, 2, 2028), '29/2/2028 (2028)');
+assert.equal(toi({ ngay: 12, thang: 3, lich: 'âm' }, 24, 12, 2026), '18/4/2027 (2027)');
+for (const [g, mong] of [[duong(29, 2), '28/2/2027 29/2/2028'], [duong(31, 1), '31/1/2027 31/1/2028']]) {
+  const co = [];
+  for (let jd = A.jdTuNgay(1, 1, 2027); jd <= A.jdTuNgay(31, 12, 2028); jd++) if (G.laNgayGio(g, jd, A.sangAm(jd))) co.push(ngay(jd));
+  assert.equal(co.join(' '), mong);
+}
+
 // Từng ngày 1900–2100: các ngày âm nối tiếp nhau, đổi xuôi rồi ngược về đúng ngày cũ,
 // và khi tính theo giờ Bắc Kinh thì khớp lịch Trung Quốc có sẵn trong Node. Node cũng tính gần đúng
 // (ví dụ ghi Tết 2027 là 7/2 thay vì 6/2) nên cho phép lệch dưới 1% số ngày.

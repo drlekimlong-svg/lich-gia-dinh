@@ -15,6 +15,6 @@ Làm một lần, trên máy tính.
 ## Về sau
 
 - **Đổi mã:** menu **Lịch gia đình → Đặt mã gia đình**. Các máy sẽ hỏi mã mới.
-- **Nhập nhiều ngày giỗ một lúc:** gõ thẳng vào trang "Ngày giỗ", để trống ba cột cuối.
+- **Nhập nhiều ngày một lúc:** gõ thẳng vào trang "Ngày giỗ" hoặc "Sinh nhật", để trống ba cột cuối. Ở trang "Sinh nhật", cột "Theo lịch" ghi `dương` hoặc `âm`, để trống là dương.
 - **Xem ai đã sửa gì:** trang "Nhật ký", có cả nội dung trước khi sửa.
-- **Thay `Code.gs` bản mới:** dán đè, lưu, rồi **Triển khai → Quản lý các tùy chọn triển khai → Sửa → Phiên bản mới**. Địa chỉ giữ nguyên.
+- **Thay `Code.gs` bản mới:** dán đè, lưu, rồi **Triển khai → Quản lý các tùy chọn triển khai → Sửa → Phiên bản mới**. Địa chỉ giữ nguyên. Bản có sinh nhật: mở địa chỉ `/exec` sẽ thấy chữ "đang chạy, có sinh nhật"; trang "Sinh nhật" tự được tạo ở lần app kết nối đầu tiên.

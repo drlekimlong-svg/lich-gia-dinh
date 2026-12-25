@@ -1,18 +1,24 @@
-// Tính ngày giỗ. Hai lệ đang dùng: tháng nhuận thì cúng ở tháng thường; ngày 30 mà tháng thiếu thì cúng ngày 29.
+// Tính ngày giỗ và sinh nhật. Hai lệ đang dùng: tháng nhuận thì làm ở tháng thường; ngày 30 mà tháng thiếu thì làm ngày 29.
+// Sinh nhật theo dương lịch có lich = 'dương'; sinh 29/2 thì năm thường làm ngày 28/2.
 const NgayGio = (() => {
-  const { sangAm, sangDuong } = typeof require === 'undefined' ? AmLich : require('./am-lich.js');
+  const { jdTuNgay, ngayTuJd, sangAm, sangDuong } = typeof require === 'undefined' ? AmLich : require('./am-lich.js');
 
-  const trongNam = (g, nam) => sangDuong(g.ngay, g.thang, nam) ?? sangDuong(29, g.thang, nam);
+  function trongNam(g, nam) {
+    if (g.lich !== 'dương') return sangDuong(g.ngay, g.thang, nam) ?? sangDuong(29, g.thang, nam);
+    const jd = jdTuNgay(g.ngay, g.thang, nam);
+    return ngayTuJd(jd).thang === g.thang ? jd : jd - 1;
+  }
 
-  // Lần giỗ gần nhất kể từ hôm nay (tính cả hôm nay).
+  // Lần giỗ hoặc sinh nhật gần nhất kể từ hôm nay (tính cả hôm nay).
   function lanToi(g, homNay) {
-    let nam = sangAm(homNay).nam;
+    let { nam } = g.lich === 'dương' ? ngayTuJd(homNay) : sangAm(homNay);
     if (trongNam(g, nam) < homNay) nam++;
     return { jd: trongNam(g, nam), nam };
   }
 
-  const laNgayGio = (g, jd, a) => g.thang === a.thang && !a.nhuan
-    && (g.ngay === a.ngay || (g.ngay === 30 && a.ngay === 29 && sangAm(jd + 1).ngay === 1));
+  const laNgayGio = (g, jd, a) => (g.lich === 'dương'
+    ? trongNam(g, ngayTuJd(jd).nam) === jd
+    : g.thang === a.thang && !a.nhuan && (g.ngay === a.ngay || (g.ngay === 30 && a.ngay === 29 && sangAm(jd + 1).ngay === 1)));
 
   return { trongNam, lanToi, laNgayGio };
 })();
