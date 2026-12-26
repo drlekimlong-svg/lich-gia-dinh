@@ -19,6 +19,7 @@ module.exports = function taoMayChu(ma) {
             v.forEach((h, i) => h.forEach((x, j) => { (o[d - 1 + i] ??= [])[c - 1 + j] = String(x).startsWith('=') ? '#ERROR!' : x; }));
             return r;
           },
+          getDisplayValue: () => r.getDisplayValues()[0][0],
           getDisplayValues: () => Array.from({ length: sd }, (_, i) => Array.from({ length: sc }, (_, j) => String(o[d - 1 + i]?.[c - 1 + j] ?? ''))),
         };
         return r;

@@ -1,7 +1,7 @@
 /** @OnlyCurrentDoc */
 // Máy chủ của Lịch gia đình, gắn vào Google Sheet của gia đình. Cách cài: CAI_DAT.md.
 
-// Mỗi sổ một trang tính. Ba cột cuối luôn là người sửa, sửa lúc, mã dòng.
+// Mỗi sổ một trang tính. Ba cột cuối luôn là người sửa, sửa lúc, mã dòng. nam: cột ghi năm sinh, năm cưới.
 const SO = {
   gio: {
     trang: 'Ngày giỗ', viec: '',
@@ -10,9 +10,15 @@ const SO = {
       'Đã ẩn (x)', 'Người sửa', 'Sửa lúc', 'Mã dòng (đừng sửa)'],
   },
   sinh: {
-    trang: 'Sinh nhật', viec: ' sinh nhật',
+    trang: 'Sinh nhật', viec: ' sinh nhật', nam: 'namSinh',
     cot: ['ten', 'lich', 'ngay', 'thang', 'namSinh', 'ghiChu', 'an', 'nguoiSua', 'suaLuc', 'id'],
     tieuDe: ['Họ tên', 'Theo lịch (dương hoặc âm)', 'Ngày', 'Tháng', 'Năm sinh', 'Ghi chú',
+      'Đã ẩn (x)', 'Người sửa', 'Sửa lúc', 'Mã dòng (đừng sửa)'],
+  },
+  cuoi: {
+    trang: 'Ngày cưới', viec: ' ngày cưới', nam: 'namCuoi',
+    cot: ['ten', 'lich', 'ngay', 'thang', 'namCuoi', 'ghiChu', 'an', 'nguoiSua', 'suaLuc', 'id'],
+    tieuDe: ['Tên hai vợ chồng', 'Theo lịch (dương hoặc âm)', 'Ngày', 'Tháng', 'Năm cưới', 'Ghi chú',
       'Đã ẩn (x)', 'Người sửa', 'Sửa lúc', 'Mã dòng (đừng sửa)'],
   },
 };
@@ -26,7 +32,7 @@ function datMa() {
   for (const so of Object.values(SO)) trang_(so.trang, so.tieuDe);
   trang_('Nhật ký', TIEU_DE_NHAT_KY);
   const ui = SpreadsheetApp.getUi();
-  const tra = ui.prompt('Đặt mã gia đình', 'Ít nhất 8 ký tự, ai có mã đều xem và sửa được ngày giỗ, sinh nhật:', ui.ButtonSet.OK_CANCEL);
+  const tra = ui.prompt('Đặt mã gia đình', 'Ít nhất 8 ký tự, ai có mã đều xem và sửa được ngày giỗ, sinh nhật, ngày cưới:', ui.ButtonSet.OK_CANCEL);
   if (tra.getSelectedButton() !== ui.Button.OK) return;
   const ma = chuanMa_(tra.getResponseText());
   if (ma.length < 8) return ui.alert('Mã ngắn quá, chưa lưu. Mã cần ít nhất 8 ký tự.');
@@ -35,7 +41,7 @@ function datMa() {
 }
 
 function doGet() {
-  return ContentService.createTextOutput('Máy chủ Lịch gia đình đang chạy, có sinh nhật.');
+  return ContentService.createTextOutput('Máy chủ Lịch gia đình đang chạy, có sinh nhật và ngày cưới.');
 }
 
 function doPost(e) {
@@ -60,8 +66,8 @@ function xuLy_(yeuCau) {
   khoa.waitLock(20000);
   try {
     const loi = yeuCau.hang ? luu_(yeuCau) : undefined;
-    const gio = doc_(SO.gio), sinh = doc_(SO.sinh);
-    return { loi, ds: gio.ds, sai: gio.sai, sinh: sinh.ds, saiSinh: sinh.sai };
+    const gio = doc_(SO.gio), sinh = doc_(SO.sinh), cuoi = doc_(SO.cuoi);
+    return { loi, ds: gio.ds, sai: gio.sai, sinh: sinh.ds, saiSinh: sinh.sai, cuoi: cuoi.ds, saiCuoi: cuoi.sai };
   } finally {
     SpreadsheetApp.flush();
     khoa.releaseLock();
@@ -75,9 +81,8 @@ function chuanMa_(ma) {
 
 function trang_(ten, tieuDe) {
   const tep = SpreadsheetApp.getActiveSpreadsheet();
-  let trang = tep.getSheetByName(ten);
-  if (!trang) {
-    trang = tep.insertSheet(ten);
+  const trang = tep.getSheetByName(ten) || tep.insertSheet(ten);
+  if (!trang.getLastRow()) { // vừa tạo, hoặc bị xóa sạch cả dòng tiêu đề
     // Để dạng chữ, nếu không Google tự đổi "12/3" thành ngày tháng.
     trang.getRange(1, 1, trang.getMaxRows(), tieuDe.length).setNumberFormat('@');
     trang.getRange(1, 1, 1, tieuDe.length).setValues([tieuDe]).setFontWeight('bold');
@@ -102,7 +107,7 @@ function doc_(so) {
     const hang = {};
     so.cot.forEach((cot, j) => { hang[cot] = o[j]; });
     hang.an = Boolean(hang.an.trim());
-    if (!hang.id) { // dòng gõ thẳng vào bảng tính
+    if (!hang.id || ds.some((x) => x.id === hang.id)) { // dòng gõ thẳng vào bảng tính, hoặc chép từ dòng khác nên trùng mã
       hang.id = Utilities.getUuid();
       trang.getRange(i + 2, so.cot.length).setValue(hang.id);
     }
@@ -120,15 +125,16 @@ function lamSach_(so, hang) {
   const soNguyen = (x) => (/^\d{1,4}$/.test(String(x).trim()) ? Number(x) : NaN);
   const sach = {
     id: String(hang.id), ten: chu(hang.ten, 100), ngay: soNguyen(hang.ngay), thang: soNguyen(hang.thang),
-    ghiChu: chu(hang.ghiChu, 500), an: Boolean(hang.an),
+    ghiChu: chu(hang.ghiChu, 5000), an: Boolean(hang.an),
   };
   let soNgay = 30, dungRieng;
-  if (so === SO.sinh) {
+  if (so.nam) {
+    const nam = chu(hang[so.nam], 9);
+    sach[so.nam] = nam;
     sach.lich = chu(hang.lich, 9).normalize('NFC').toLowerCase() || 'dương';
-    sach.namSinh = chu(hang.namSinh, 9);
     if (sach.lich === 'dương') soNgay = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][sach.thang - 1];
     dungRieng = ['dương', 'âm'].includes(sach.lich)
-      && (!sach.namSinh || (soNguyen(sach.namSinh) >= 1900 && soNguyen(sach.namSinh) <= new Date().getFullYear()));
+      && (!nam || (soNguyen(nam) >= 1900 && soNguyen(nam) <= new Date().getFullYear()));
   } else {
     Object.assign(sach, { vaiVe: chu(hang.vaiVe, 100), namMat: chu(hang.namMat, 9), noi: chu(hang.noi, 200) });
     dungRieng = /^(\d{4})?$/.test(sach.namMat);
@@ -154,6 +160,8 @@ function luu_(yeuCau) {
   const nguoi = String(yeuCau.nguoi || '').trim().replace(/^[=\s]+/, '').slice(0, 40);
   const viec = !cu ? 'Thêm' : cu.an === moi.an ? 'Sửa' : moi.an ? 'Ẩn' : 'Khôi phục';
   const nhatKy = trang_('Nhật ký', TIEU_DE_NHAT_KY);
+  const oTen = nhatKy.getRange(1, 4);
+  if (oTen.getDisplayValue() === 'Tên người mất') oTen.setValue('Tên'); // bảng lập từ bản đầu, khi chỉ có ngày giỗ
   ghiDong_(nhatKy, nhatKy.getLastRow() + 1, [luc, nguoi, viec + so.viec, moi.ten, cu ? JSON.stringify(cu) : '']);
   const trang = trang_(so.trang, so.tieuDe);
   const hang = Object.assign({}, moi, { an: moi.an ? 'x' : '', nguoiSua: nguoi, suaLuc: luc });

@@ -9,7 +9,7 @@ const g = { id: 'aaaaaaaa-1', ten: 'Cụ A', vaiVe: 'Ông nội', ngay: 12, than
 // Mã
 assert.equal(taoMayChu().goi({ ma: '' }).loi, 'CHUA_DAT_MA');
 for (const ma of [undefined, '', 'sai', null, {}]) assert.deepEqual(goi({ ma, hang: g }), { loi: 'SAI_MA' });
-assert.deepEqual(goi({ ma: ' NHÀ Mình 2026 '.normalize('NFD') }), { ds: [], sai: [], sinh: [], saiSinh: [] });
+assert.deepEqual(goi({ ma: ' NHÀ Mình 2026 '.normalize('NFD') }), { ds: [], sai: [], sinh: [], saiSinh: [], cuoi: [], saiCuoi: [] });
 
 // Thêm, gửi lại không bị trùng
 const co = (r) => { assert.equal(r.loi, undefined); return r.ds; };
@@ -76,4 +76,48 @@ ts.o[3] = ['Cô F', '', '31', '1', '', '', '', '', '', ''];
 ts.o[4] = ['Chú G', '', '31', '4', '', '', '', '', '', ''];
 r = goi();
 assert.deepEqual([r.sinh.slice(1).map((x) => x.lich), r.saiSinh], [['âm', 'dương'], [5]]);
+
+// Ngày cưới: trang riêng, năm nằm ở cột riêng, không lẫn sang sinh nhật
+const truoc = goi();
+const c = { id: 'gggggggg-1', ten: 'Bố và Mẹ', lich: 'dương', ngay: 30, thang: 12, namCuoi: '1979', ghiChu: '', an: false };
+const cuoi = (them) => goi({ loai: 'cuoi', ...them });
+r = cuoi({ hang: c });
+assert.deepEqual([r.loi, r.cuoi.length, r.cuoi[0].namCuoi, r.ds, r.sinh], [undefined, 1, '1979', truoc.ds, truoc.sinh]);
+assert.equal(cuoi({ hang: { ...c, ngay: 1 }, cu: { ...c, namCuoi: '1980' } }).loi, 'CO_NGUOI_SUA');
+r = cuoi({ hang: { ...c, an: true }, cu: r.cuoi[0] });
+assert.deepEqual([r.loi, r.cuoi[0].an, m.trang['Nhật ký'].o.at(-1)[2]], [undefined, true, 'Ẩn ngày cưới']);
+for (const xau of [{ ngay: 31, thang: 6 }, { namCuoi: '2999' }, { ten: '' }]) assert.equal(cuoi({ hang: { ...c, id: 'hhhhhhhh-2', ...xau } }).loi, 'SAI_DU_LIEU', JSON.stringify(xau));
+const tc = m.trang['Ngày cưới'];
+tc.max = 9;
+tc.o[2] = ['Ông bà nội', 'âm', '16', '2', '1950', '', '', '', '', ''];
+tc.o[3] = ['Cô H', '', '16', '2', '50', '', '', '', '', ''];
+r = goi();
+assert.deepEqual([r.cuoi[1].ten, r.cuoi[1].lich, r.saiCuoi], ['Ông bà nội', 'âm', [4]]);
+
+// Chép nguyên một dòng trong bảng tính rồi sửa tên: dòng chép có mã riêng, sửa người này không đè người kia
+t.max = 99;
+const cuoiGio = t.getLastRow();
+t.o[cuoiGio] = [...t.o[cuoiGio - 2]];
+t.o[cuoiGio][0] = 'Bà B2';
+ds = goi().ds;
+const [baB, baB2] = ds.slice(-2);
+assert.deepEqual([baB.ten, baB2.ten, baB.id === baB2.id, goi().ds.at(-1).id === baB2.id], ['Bà B', 'Bà B2', false, true]);
+ds = co(goi({ hang: { ...baB2, ngay: 6 }, cu: baB2 }));
+assert.deepEqual(ds.slice(-2).map((x) => [x.ten, x.ngay]), [['Bà B', 5], ['Bà B2', 6]]);
+
+// Trang bị xóa sạch cả dòng tiêu đề: mục thêm vào không được rơi vào chỗ của tiêu đề rồi biến mất
+tc.o.length = 0;
+r = cuoi({ hang: c });
+assert.deepEqual([r.cuoi.length, tc.o[0][0]], [1, 'Tên hai vợ chồng']);
+
+// Ghi chú dài gõ trong bảng tính không bị cắt khi sửa mục ấy
+tc.o[1][5] = 'x'.repeat(3000);
+r = goi();
+assert.equal(cuoi({ hang: { ...r.cuoi[0], ngay: 29 }, cu: r.cuoi[0] }).cuoi[0].ghiChu.length, 3000);
+
+// Nhật ký lập từ bản đầu: tên người đang sống không được nằm dưới cột "Tên người mất"
+const nk = m.trang['Nhật ký'];
+nk.o[0][3] = 'Tên người mất';
+sinh({ hang: { ...s, id: 'iiiiiiii-1' } });
+assert.deepEqual([nk.o[0][3], nk.o.at(-1)[2]], ['Tên', 'Thêm sinh nhật']);
 console.log('Máy chủ: đạt.');

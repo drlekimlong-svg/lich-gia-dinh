@@ -1,5 +1,5 @@
-// Tính ngày giỗ và sinh nhật. Hai lệ đang dùng: tháng nhuận thì làm ở tháng thường; ngày 30 mà tháng thiếu thì làm ngày 29.
-// Sinh nhật theo dương lịch có lich = 'dương'; sinh 29/2 thì năm thường làm ngày 28/2.
+// Tính ngày giỗ, sinh nhật, ngày cưới. Hai lệ đang dùng: tháng nhuận thì làm ở tháng thường; ngày 30 mà tháng thiếu thì làm ngày 29.
+// Sinh nhật, ngày cưới theo dương lịch có lich = 'dương'; ngày 29/2 thì năm thường làm ngày 28/2.
 const NgayGio = (() => {
   const { jdTuNgay, ngayTuJd, sangAm, sangDuong } = typeof require === 'undefined' ? AmLich : require('./am-lich.js');
 
@@ -9,7 +9,7 @@ const NgayGio = (() => {
     return ngayTuJd(jd).thang === g.thang ? jd : jd - 1;
   }
 
-  // Lần giỗ hoặc sinh nhật gần nhất kể từ hôm nay (tính cả hôm nay).
+  // Lần giỗ, sinh nhật hay kỷ niệm gần nhất kể từ hôm nay (tính cả hôm nay).
   function lanToi(g, homNay) {
     let { nam } = g.lich === 'dương' ? ngayTuJd(homNay) : sangAm(homNay);
     if (trongNam(g, nam) < homNay) nam++;

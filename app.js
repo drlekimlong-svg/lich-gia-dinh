@@ -1,7 +1,15 @@
 // Màn hình Lịch (tờ lịch ngày, lưới tháng) và Đổi ngày.
+// Nằm trên cùng: lỡ máy lưu phải bộ lẫn cũ mới mà phần dưới lỗi thì vẫn tải được bộ khác, lần mở sau lại chạy.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  // Thẻ trình duyệt để lâu ở đường dẫn có đuôi, mở lại thì trang là bản cũ trình duyệt nhớ, mã là bản mới. Xem dòng đầu index.html.
+  if (navigator.serviceWorker.controller && location.href.split('#')[0] !== new URL('./', location).href) location.replace('./');
+  navigator.serviceWorker.register('sw.js').catch(console.warn);
+  // Trang lấy đủ tệp của nó rồi mới cho tải bản mới, kẻo nửa cũ nửa mới.
+  addEventListener('load', () => navigator.serviceWorker.controller?.postMessage('tải'));
+}
+
 const NAM_DAU = 1900, NAM_CUOI = 2100;
 const THU = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
-const TEN_MAN = { gio: 'Ngày giỗ', sinh: 'Sinh nhật', doi: 'Đổi ngày' };
 const $ = (id) => document.getElementById(id);
 const { jdTuNgay, ngayTuJd, sangAm, sangDuong } = AmLich;
 const JD_DAU = jdTuNgay(1, 1, NAM_DAU), JD_CUOI = jdTuNgay(31, 12, NAM_CUOI);
@@ -20,8 +28,7 @@ const khoang = (n) => (n === 0 ? 'Hôm nay' : n === 1 ? 'Ngày mai' : n === -1 ?
 // Tên người do gia đình tự gõ, phải thoát ký tự trước khi đưa vào trang.
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt()};`);
 
-// gio.js điền vào. dsSinh là null khi chưa tải được hoặc máy chủ là bản cũ chưa có sinh nhật.
-let dsGio = [], dsSinh = null;
+let dsNha = []; // mọi ngày trong sổ gia đình, loai là gio, sinh hoặc cuoi; gio.js điền vào
 let homNay = jdHomNay();
 let chon = homNay;
 
@@ -31,13 +38,17 @@ function ngayLe(jd, d, a) {
   them(LE_DUONG[`${d.ngay}/${d.thang}`], d.nam, false);
   if (!a.nhuan) them(LE_AM[`${a.ngay}/${a.thang}`], a.nam, true);
   if (a.thang === 12 && a.ngay >= 29 && sangAm(jd + 1).thang === 1) ds.push({ loai: 'le', ten: 'Giao thừa', nghi: true, am: true });
-  // Trước năm mất thì chưa có giỗ. Năm mất ghi nhầm sang tương lai thì kệ, vẫn phải nhắc giỗ.
-  for (const g of dsGio) if (!g.an && !(a.nam < g.namMat && g.namMat <= ngayTuJd(homNay).nam) && NgayGio.laNgayGio(g, jd, a)) ds.push({ loai: 'gio', ten: `Giỗ ${g.ten}`, phu: g.noi, g });
-  for (const g of dsSinh || []) {
-    const tuoi = g.namSinh ? (g.lich === 'âm' ? a : d).nam - g.namSinh : 0;
-    if (!g.an && tuoi >= 0 && NgayGio.laNgayGio(g, jd, a)) ds.push({ loai: 'sinh', ten: `Sinh nhật ${g.ten}`, phu: tuoi ? `tròn ${tuoi} tuổi` : '', tuoi });
+  for (const g of dsNha) {
+    if (g.an || !NgayGio.laNgayGio(g, jd, a)) continue;
+    const lan = lanThu(g, (g.lich === 'dương' ? d : a).nam);
+    if (lan >= 0) ds.push({ loai: g.loai, ten: tenDip(g), phu: g.loai === 'gio' ? g.noi : lan ? `tròn ${lan} ${SO[g.loai].dem}` : '', lan });
   }
   return ds;
+}
+// Đã mấy năm kể từ năm mất, năm sinh hay năm cưới; 0 là không rõ. Năm mất ghi nhầm sang tương lai cũng coi như không rõ, kẻo lịch thôi nhắc giỗ.
+function lanThu(g, nam) {
+  const goc = +(g.namMat || g.namSinh || g.namCuoi);
+  return goc && goc <= (g.lich === 'dương' ? ngayTuJd(homNay) : sangAm(homNay)).nam ? nam - goc : 0;
 }
 const laNgayNghi = (le) => le.some((l) => l.nghi);
 const laNgayDo = (jd, le) => jd % 7 === 6 || laNgayNghi(le);
@@ -84,7 +95,7 @@ function veLuoi(o, jdChon) {
     const d = ngayTuJd(jd), a = sangAm(jd), le = ngayLe(jd, d, a);
     const lop = [
       (jd < dau || jd > cuoi) && 'ngoai', jd === homNay && 'nay', laNgayDo(jd, le) && 'do', laNgayNghi(le) && 'nghi', (a.ngay === 1 || a.ngay === 15) && 'ram',
-      ...['le', 'gio', 'sinh'].filter((x) => le.some((l) => l.loai === x)),
+      ...['le', 'gio', 'sinh', 'cuoi'].filter((x) => le.some((l) => l.loai === x)),
     ].filter(Boolean).join(' ');
     html += `<button data-jd="${jd}" class="${lop}" aria-label="${esc(moTaNgay(jd, d, a, le))}" aria-pressed="${jd === jdChon}" tabindex="${jd === jdChon ? 0 : -1}"${jd < JD_DAU || jd > JD_CUOI ? ' disabled' : ''}>`
       + `<b>${d.ngay}</b><i>${a.ngay === 1 ? `1/${a.thang}${a.nhuan ? 'n' : ''}` : a.ngay}</i></button>`;
@@ -110,8 +121,10 @@ function veLich() {
   $('thangAm').textContent = (am1.nam !== am2.nam ? `Tháng ${am1.thang === 12 ? 'Chạp' : am1.thang} đến tháng Giêng `
     : `${hoa(tenThangAm(am1))}${motThang ? '' : ` đến ${am1.nhuan || am2.nhuan ? tenThangAm(am2) : am2.thang}`} âm, `) + AmLich.canChiNam(am2.nam);
 
+  // Chỉ giải thích những dấu đang có trong tháng.
+  for (const o of $('chuThich').children) o.hidden = !$('luoi').querySelector(`.${o.firstChild.classList.item(o.firstChild.classList.length - 1)}`);
   $('docTo').textContent = moTaNgay(chon, d, a, le);
-  $('tomTat').innerHTML = `<b>${THU[chon % 7]} ${d.ngay}/${d.thang}</b><br>${a.ngay} ${tenThangAm(a)} âm`;
+  $('tomTat').innerHTML = `<b>${THU[chon % 7]} ${d.ngay}/${d.thang}</b><br>${a.nhuan ? `${a.ngay}/${a.thang} nhuận` : `${a.ngay} ${tenThangAm(a)}`} âm`;
   // Nhiều dịp quá thì gói lại, kẻo dải này che mất lưới.
   $('tomViec').innerHTML = le.slice(0, le.length > 2 ? 1 : 2).map((l) => `<span><i class="dau ${l.loai}"></i>${esc(l.ten)}</span>`).join('')
     + (le.length > 2 ? `<span>và ${le.length - 1} dịp nữa</span>` : '');
@@ -122,8 +135,9 @@ function veLich() {
 let khuat = false;
 function veNep() {
   const man = document.body.dataset.man, lich = man === 'lich';
-  $('tieuDe').textContent = lich ? khoang(chon - homNay) : TEN_MAN[man];
+  $('tieuDe').textContent = lich ? khoang(chon - homNay) : 'Sổ gia đình';
   $('homNay').hidden = !lich || chon === homNay;
+  $('moDoi').hidden = !lich;
   $('tieuDe').hidden = lich && khuat;
   $('tomTat').hidden = !lich || !khuat;
   $('tomViec').hidden = $('tomTat').hidden || !$('tomViec').textContent;
@@ -200,7 +214,7 @@ $('ngayTruoc').onclick = () => lat(() => xemNgay(chon - 1));
 $('ngaySau').onclick = () => lat(() => xemNgay(chon + 1));
 $('truoc').onclick = () => latThang($('truoc'), () => doiThang(-1));
 $('sau').onclick = () => latThang($('sau'), () => doiThang(1));
-$('homNay').onclick = () => lat(() => xemNgay(homNay));
+$('homNay').onclick = () => { lat(() => xemNgay(homNay)); vuaDoi(); };
 $('luoi').onclick = (e) => {
   const o = e.target.closest('button'), thang = soThang(chon);
   if (!o) return;
@@ -233,9 +247,9 @@ new IntersectionObserver(([e]) => {
 }, { rootMargin: `-${document.querySelector('.nep').offsetHeight}px 0px 0px` }).observe($('ngaySau'));
 
 function moThe(the) {
-  if (the === 'gio' || the === 'sinh') moSo(the);
+  if (loc) { loc = ''; veGio(); } // đang xem riêng một loại mà quay lại sau thì phải thấy đủ, kẻo tưởng mất ngày giỗ
   document.body.dataset.man = the;
-  for (const id of ['lich', 'gio', 'doi']) $(id).hidden = id !== (the === 'sinh' ? 'gio' : the);
+  for (const id of ['lich', 'gio']) $(id).hidden = id !== the;
   for (const nut of document.querySelectorAll('nav button')) {
     if (nut.dataset.the === the) nut.setAttribute('aria-current', 'page');
     else nut.removeAttribute('aria-current');
@@ -244,6 +258,7 @@ function moThe(the) {
   veNep();
   $('tinNhanh').textContent = ''; // tin của thẻ cũ, ở lại chỉ che nút của thẻ này
   scrollTo(0, 0);
+  if (the === 'gio') taiGio(); // người khác vừa thêm thì thấy ngay
 }
 for (const nut of document.querySelectorAll('nav button')) nut.onclick = () => moThe(nut.dataset.the);
 
@@ -335,9 +350,13 @@ $('mauDoi').oninput = $('mauDoi').onchange = (e) => {
   if (e.target === $('dNgay')) ngayMuon = +$('dNgay').value;
   capNhatDoi();
   if (e.type === 'input' && $('dNam').value.length < 4) $('loiDoi').textContent = ''; // đang gõ dở năm thì khoan báo lỗi
+  // Bàn phím đang bật có thể che mất kết quả. Chỉ cuộn lúc đang gõ: chạm sang nút khác cũng bắn change, cuộn lúc ấy là bấm hụt.
+  if (e.type === 'input' && !$('xemLich').disabled) $('ketQua').scrollIntoView({ block: 'nearest' });
 };
 $('mauDoi').onsubmit = (e) => e.preventDefault();
-$('xemLich').onclick = () => { xemNgay(jdDoi); moThe('lich'); vuaDoi(); };
+$('moDoi').onclick = () => { datNgayDoi(chon); moHop($('hopDoi')); };
+$('xemLich').onclick = () => { $('hopDoi').close(); lat(() => xemNgay(jdDoi)); lenDau(); };
+taoBang($('hopDoi'));
 
 // Sang ngày mới thì luôn về tờ của hôm nay, kẻo sáng ra mở app lại nhìn nhầm tờ đang xem dở hôm trước.
 function sangNgay() {
@@ -347,6 +366,7 @@ function sangNgay() {
   nho.ghi('ngay', homNay);
   lat(() => xemNgay(homNay));
   veSapToi();
+  loc = '';
   veGio();
 }
 document.addEventListener('visibilitychange', sangNgay);
@@ -356,8 +376,3 @@ setInterval(sangNgay, 60000); // máy để mở suốt đêm
 history.scrollRestoration = 'manual';
 xemNgay(homNay);
 datNgayDoi(homNay);
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').catch(console.warn);
-  // Trang lấy đủ tệp của nó rồi mới cho tải bản mới, kẻo nửa cũ nửa mới.
-  addEventListener('load', () => navigator.serviceWorker.controller?.postMessage('tải'));
-}
